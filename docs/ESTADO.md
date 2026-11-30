@@ -30,19 +30,29 @@ recuadro «Procedencia de las cifras» de `docs/INFORME_E5.md`.
 \*\* Cifras de E6: demo de juguete persistida en `reports/mitigacion_pronostico_e6.json`; ver el
 recuadro «Procedencia de las cifras» de `docs/INFORME_E6.md`.
 
-## Línea base 2026-11-25
+## Línea base 2026-11-30
 
-Medida antes del cierre de entrega (commit de partida `31431f8`), sin datos en `data/` ni modelos en
-`models/` (solo `.gitkeep`).
+Medida al abrir el pedido de entrega 2 (commit de partida `316f1af`), **con** el corpus presente.
 
-- Entorno: Python 3.14.9 (CPython, `.venv` creado con `uv venv` + `uv pip install -e ".[dev]"`),
-  xgboost 3.4.1, scikit-learn 1.9.1, scapy 2.8.0, Linux 6.8.
+- Entorno: Python 3.14.9 (CPython, `.venv` con `uv venv` + `uv pip install -e ".[dev]"`),
+  xgboost 3.4.1, scikit-learn 1.9.1, scapy 2.8.0, Linux 6.8, CPU AMD EPYC 9354P 32-Core.
+- Datos: `data/dataset_lab.csv` sha256 `7f06d099477a474b12db73001f3ee56a8e14e93bb41501c8b49ee94e4032a945`;
+  `data/pcap_clones/clones_000.pcap` sha256 `6a237d2145114736de121b30aa5067d4a50afa8d0ec0e4654aa2b17cfcd25353`
+  (`data/pcap_clones/` completo: `clones_000` … `clones_039` con sus `.clones.json`).
 - Comando: `timeout 900 .venv/bin/python -m pytest -o addopts="" -q`
-- Resultado: **200 passed, 1 xfailed, 9 skipped** en 290,92 s; código de salida 0. Ningún archivo
-  se colgó (la suite terminó dentro del plazo de 900 s).
-- Los 9 skipped son por falta de `data/dataset_lab.csv` (no versionado): `tests/test_data.py` (2),
-  `tests/test_holdout.py` (1), `tests/test_separabilidad.py` (6, la puerta de separabilidad de E1).
-- El xfail es el declarado: `tests/test_anomalias.py::test_una_anomalia_evidente_da_alarma[isolation_forest_pca]`
+- Resultado 2026-11-30, **con corpus**: `203 passed, 7 xfailed in 369.81s (0:06:09)`; código de
+  salida 0. (El pedido citaba 307,5 s en otra ejecución del mismo día: la duración depende de la
+  carga de la máquina; el reparto es el mismo.)
+- **Sin corpus** (medida del 2026-11-25, commit `31431f8`, sin `data/` ni `models/`):
+  `200 passed, 1 xfailed, 9 skipped` en 290,92 s.
+- **Ambos suman 210** (`pytest --collect-only`: `210 tests collected`). Cambia el reparto porque 9
+  pruebas dependen de `data/dataset_lab.csv` (no versionado) y se saltan sin él:
+  `tests/test_data.py` (2) y `tests/test_holdout.py` (1) pasan a **passed** (200 + 3 = 203), y las 6
+  de `tests/test_separabilidad.py` (la puerta de separabilidad de E1) pasan a **xfailed** estricto,
+  porque son las desviaciones declaradas de E1 (un clasificador trivial supera la puerta en
+  arp_spoofing, dns_spoofing, icmp_flood, mac_flooding, port_scan y syn_flood): 1 + 6 = 7 xfailed.
+- El xfail común a los dos estados es el declarado
+  `tests/test_anomalias.py::test_una_anomalia_evidente_da_alarma[isolation_forest_pca]`
   («IF sobre PCA satura fuera del rango del primer componente»).
 
 ## Defensas del perfil de identidad (tras la ablación de E3B)
