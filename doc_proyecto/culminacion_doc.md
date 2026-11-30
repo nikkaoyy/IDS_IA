@@ -116,7 +116,8 @@ lectura honesta importa tanto como la cifra.
   sigue viendo no es un mejor clasificador de volumen sino el **vigilante de identidad IP→MAC**
   (1,000, con **0,0 FA/disp-día** sobre variación benigna).
 - **Streaming (E5):** el motor en vivo reproduce el lote con **paridad de features probada**; en una
-  sesión de prueba, 1014 ventanas, 62 alarmas de identidad, latencia media **0,011 ms** por ventana (no persistida en `reports/`; procedencia en
+  sesión de prueba, 1014 ventanas, 62 alarmas de identidad, latencia media **0,0097 ms** por ventana (cifra de E5 persistida en `reports/e5_streaming.json`
+  (`scripts/demo_e5.py`); la latencia depende de la máquina, ventanas y alarmas no; procedencia en
   `docs/INFORME_E5.md`).
 - **Mitigación (E6):** escala a bloqueo/cuarentena por ventana deslizante, en **dry-run** (comando
   `ebtables` correcto, registrado, no ejecutado).

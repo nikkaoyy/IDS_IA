@@ -24,12 +24,14 @@ Fase E7 del plan: atar el proyecto de punta a punta y dejarlo reproducible.
 - E4: recall por intensidad (media 0,935 / suave 0,891 / ráfaga 0,824), 0 invisibles sin
   retemporizar; ARP lento supervisado 1,000 → 0,000, vigilante 1,000 con 0,0 FA.
 - E5\*: el motor de streaming reproduce una sesión (1014 ventanas, 62 alarmas de identidad, latencia
-  media 0,011 ms) con paridad respecto al lote.
+  media 0,0097 ms en la máquina de 2026-11-30) con paridad respecto al lote.
 - E5C: FA con variación 826 → 382 (381,5 exacto)/disp-día sin perder detección (ritmo 1,000 → 0,975).
 - E6\*\*: mitigación escala a BLOQUEO en dry-run (comando `ebtables` registrado, no ejecutado); el
   pronóstico Holt marca tendencia creciente y da aviso temprano.
 
-\* No persistida en `reports/`: procedencia en el recuadro de `docs/INFORME_E5.md`.
+\* Cifra de E5 persistida en `reports/e5_streaming.json` (`scripts/demo_e5.py`); la latencia
+depende de la máquina, ventanas y alarmas no. Antes del pedido de entrega 2 (2026-11-30) solo constaba
+en el texto; recuadro de procedencia en `docs/INFORME_E5.md`.
 
 \*\* Persistida en `reports/mitigacion_pronostico_e6.json` (`scripts/demo_e6.py`, demo de juguete):
 recuadro de procedencia en `docs/INFORME_E6.md`.

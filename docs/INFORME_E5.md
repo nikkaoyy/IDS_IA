@@ -1,18 +1,20 @@
 # Informe E5 — Captura en streaming (tiempo real)
 
-> **Procedencia de las cifras** (añadido en la entrega, pedido 2)
+> **Procedencia de las cifras** (pedido 2; reescrito en el pedido de entrega 2, 2026-11-30)
 >
-> - **1014 ventanas, 62 alarmas de identidad, latencia media 0,011 ms por ventana** (citadas en
->   `docs/INFORME_E7.md` y `doc_proyecto/culminacion_doc.md`, no en este informe): salen de la demo
->   offline de la celda 11 del cuaderno de cierre anterior (commit `750fbb2`, 2026-11-15; hoy
->   archivado en `docs/historial/`), que reproduce
->   `data/pcap_clones/clones_000.pcap` con `MotorStreaming(modelo=None, con_identidad=True)`. El
->   cuaderno se guardó **sin salidas**, así que la cifra solo consta en el texto de los informes.
-> - **No está persistida en `reports/`.** No se recalculó: necesita `data/pcap_clones/clones_000.pcap`,
->   que no está en la copia de trabajo (solo queda `clones_000.clones.json`), y regenerar el corpus de
->   clones queda fuera de este pedido. La latencia, además, depende de la máquina.
-> - Lo que sí está respaldado: la **paridad** con el lote y el comportamiento del motor, por las 7
->   pruebas de `tests/test_streaming.py`.
+> - **Cifra de E5 persistida en `reports/e5_streaming.json` (`scripts/demo_e5.py`); la latencia
+>   depende de la máquina, ventanas y alarmas no.** El script repite la celda 11 del cuaderno de
+>   cierre anterior (commit `750fbb2`, hoy en `docs/historial/final_report_cierre_anterior.ipynb`):
+>   `MotorStreaming(modelo=None, con_identidad=True, red_local="10.20.0.0/16")` sobre
+>   `data/pcap_clones/clones_000.pcap` (sha256 `6a237d21…5353`).
+> - Resultado del 2026-11-30: **1014 ventanas, 62 alarmas de identidad** (igual que el texto
+>   anterior) y latencia media **0,0097 ms** por ventana (mediana 0,0099, p95 0,0151; n = 1000, las
+>   últimas ventanas que guarda la `deque(maxlen=1000)` del motor), en un AMD EPYC 9354P con
+>   Python 3.14.9. El texto anterior citaba 0,011 ms (otra ejecución, otra máquina o carga).
+> - Estado anterior: hasta el 2026-11-30 la cifra solo constaba en el texto de los informes (el
+>   cuaderno se guardó sin salidas y `clones_000.pcap` no estaba en la copia de trabajo).
+> - La **paridad** con el lote y el comportamiento del motor los respaldan las 7 pruebas de
+>   `tests/test_streaming.py`.
 
 Fase E5 del plan: conectar el camino que era por lotes en vivo —captura → ventanas → modelo +
 identidad → alerta— sin cambiar las features ni el contrato.

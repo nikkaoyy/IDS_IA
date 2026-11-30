@@ -502,7 +502,7 @@ JSON (`0,18085106382978725`, …). Por eso no lleva la marca.
 
 - **E5 (1014 ventanas, 62 alarmas de identidad, 0,011 ms):** salen de la celda 11 del cuaderno de
   cierre anterior (`750fbb2`), que reproducía `data/pcap_clones/clones_000.pcap`. El cuaderno se
-  guardó sin salidas. **No está persistida en `reports/` y no se recalculó**: solo existe
+  guardó sin salidas. **En este pedido no se persistió en `reports/` ni se recalculó** (se hizo después, en el pedido de entrega 2: `reports/e5_streaming.json`): solo existe
   `data/pcap_clones/clones_000.clones.json`, sin el `.pcap`, y regenerar el corpus de clones no entra
   en este pedido. Lo dice el recuadro «Procedencia de las cifras» de `docs/INFORME_E5.md`.
 - **E6 (escalada a BLOQUEO en dry-run, Holt creciente con aviso temprano, backtesting MAE < 1):**
@@ -518,7 +518,7 @@ JSON (`0,18085106382978725`, …). Por eso no lleva la marca.
   pronostico: serie [0,0,1,1,2,3,4,6,8] · tendencia creciente · 3 pasos [8.264, 9.514, 10.763]
               aviso_temprano True (umbral 10) · backtesting recta 0..29: mae 0.0, n_test 6
   ```
-- `docs/ESTADO.md` y `docs/INFORME_E7.md` marcan esas cifras con `*` (E5, no persistida) y `**`
+- `docs/ESTADO.md` y `docs/INFORME_E7.md` marcaban esas cifras con `*` (E5, entonces solo en el texto) y `**`
   (E6, demo persistida), con notas al pie que remiten a los recuadros. `doc_proyecto/culminacion_doc.md`
   lleva la misma remisión entre paréntesis.
 
@@ -567,7 +567,8 @@ script nuevo `scripts/demo_e6.py` pasa sin hallazgos.
 
 ### Qué queda abierto
 
-- **La cifra de E5 (1014 / 62 / 0,011 ms) sigue sin persistir.** Para recalcularla hay que regenerar
-  `data/pcap_clones/` con `generar_clones.py` y correr la demo de streaming. Queda declarada, no
-  respaldada.
+- **La cifra de E5 (1014 / 62 / 0,011 ms) seguía sin persistir** al cerrar este informe. Para
+  recalcularla había que regenerar `data/pcap_clones/` y correr la demo de streaming. *Cerrado el
+  2026-11-30 (pedido de entrega 2): persistida en `reports/e5_streaming.json` (`scripts/demo_e5.py`);
+  1014 / 62 iguales, latencia 0,0097 ms; ver `INFORME-CIERRE-2.md`.*
 - El CI (`.github/workflows/`) queda fuera, como indica el pedido.
