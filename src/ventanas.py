@@ -22,11 +22,18 @@ jóvenes se ignoran, para no llamar medio abierto a un handshake en curso.
 from __future__ import annotations
 
 import math
+import sys
 from collections import Counter, deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from .feature_schema import COLUMNAS_IDENTIDAD, COLUMNAS_MODELO, FEATURES_LARGAS
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.feature_schema import COLUMNAS_IDENTIDAD, COLUMNAS_MODELO, FEATURES_LARGAS  # noqa: E402
 
 VENTANA_CORTA_S: float = 5.0
 VENTANAS_EN_LARGA: int = 12  # 12 * 5 s = 60 s
@@ -92,20 +99,9 @@ class Trama:
 
 def trama_desde_paquete(pkt) -> Trama | None:
     """Convierte un paquete Scapy en `Trama`; None si no tiene capa de enlace."""
-    from scapy.all import (
-        ARP,
-        DNS,
-        ICMP,
-        IP,
-        TCP,
-        UDP,
-        Dot1Q,
-        Dot3,
-        Ether,
-        IPerror,
-        TCPerror,
-        UDPerror,
-    )
+    from scapy.layers.dns import DNS
+    from scapy.layers.inet import ICMP, IP, TCP, UDP, IPerror, TCPerror, UDPerror
+    from scapy.layers.l2 import ARP, Dot1Q, Dot3, Ether
 
     capa = pkt.getlayer(Ether) or pkt.getlayer(Dot3)
     if capa is None:
@@ -250,12 +246,14 @@ class AgregadorVentanas:
 
     def agregar(self, trama: Trama) -> list[dict]:
         """Procesa una trama y devuelve las filas de las ventanas que cierre."""
-        if self.t0_us is None:
+        if self.t0_us is None or self._idx is None:
             self.t0_us = trama.ts_us
             self._idx = 0
-        idx = (trama.ts_us - self.t0_us) // self.ventana_us
+        t0_us = self.t0_us
+        idx_actual = self._idx
+        idx = (trama.ts_us - t0_us) // self.ventana_us
         filas: list[dict] = []
-        if idx > self._idx:
+        if idx > idx_actual:
             filas = self._cerrar_ventana()
             self._idx = idx
         self._acumular(trama)
@@ -350,7 +348,7 @@ class AgregadorVentanas:
         inversa = (t.ip_dst, t.dport, t.ip_src, t.sport)
         if syn and not ack:
             acc.c["n_syn"] += 1
-            self._syns.setdefault(clave, _Syn(t.mac_src, t.ts_us, t.ip_dst))
+            self._syns.setdefault(clave, _Syn(t.mac_src, t.ts_us, t.ip_dst or ""))
         elif syn and ack:
             if inversa in self._syns:
                 self._syns[inversa].con_synack = True
@@ -367,7 +365,7 @@ class AgregadorVentanas:
             return
         c["dns_respuestas"] += 1
         resolvers = self.config.resolvers
-        if resolvers is not None and resolvers.get(t.ip_src) != t.mac_src:
+        if resolvers is not None and resolvers.get(t.ip_src or "") != t.mac_src:
             c["dns_resolver_no_autorizado"] += 1
         consulta = self._dns.get((t.ip_dst, t.dport, t.dns_id))
         if consulta is None or t.ts_us - consulta.ts_us > TTL_DNS_US:
@@ -384,6 +382,8 @@ class AgregadorVentanas:
 
     def _evaluar_syns(self) -> tuple[Counter, Counter, Counter]:
         """Clasifica los SYN evaluables al cierre y descarta el estado de la ventana."""
+        assert self.t0_us is not None
+        assert self._idx is not None
         fin_us = self.t0_us + (self._idx + 1) * self.ventana_us
         evaluables: Counter = Counter()
         sin_synack: Counter = Counter()
@@ -401,6 +401,8 @@ class AgregadorVentanas:
 
     def _podar_estado(self) -> None:
         """Retira consultas y peticiones caducadas para acotar la memoria."""
+        assert self.t0_us is not None
+        assert self._idx is not None
         limite = self.t0_us + self._idx * self.ventana_us
         self._arp_pendientes = {
             k: ts for k, ts in self._arp_pendientes.items() if limite - ts <= TTL_ARP_US
@@ -449,6 +451,7 @@ class AgregadorVentanas:
 
     def _largas(self, mac: str, acc: _Acumulador) -> dict[str, float]:
         """Actualiza el historial de la MAC y agrega los últimos 60 s solapados."""
+        assert self._idx is not None
         historial = self._historial.setdefault(mac, deque())
         historial.append((self._idx, acc.c, acc.puertos.keys(), acc.ips_destino))
         while historial[0][0] <= self._idx - self.ventanas_en_larga:
@@ -530,7 +533,10 @@ def extraer_ventanas(tramas: Iterable[Trama], config: ConfigSegmento | None = No
 
 def leer_pcap(ruta) -> Iterable[Trama]:
     """Itera las tramas de un pcap sin cargarlo en memoria (no requiere root)."""
-    from scapy.all import PcapReader
+    import scapy.layers.dns  # noqa: F401
+    import scapy.layers.inet  # noqa: F401
+    import scapy.layers.l2  # noqa: F401
+    from scapy.utils import PcapReader
 
     with PcapReader(str(ruta)) as lector:
         for pkt in lector:

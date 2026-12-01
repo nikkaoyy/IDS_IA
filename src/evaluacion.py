@@ -24,19 +24,26 @@ ventana y por dispositivo) o episodios (recall), con semilla fija.
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedGroupKFold
 
-from .data import RANDOM_STATE, verificar_holdout
-from .feature_schema import COLUMNAS_MODELO, ETIQUETA
-from .models import entrenar_random_forest, entrenar_xgboost
-from .preprocess import ajustar_escalador, preprocesar
-from .ventanas import MAC_EFIMERAS, VENTANA_CORTA_S
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.data import RANDOM_STATE, verificar_holdout  # noqa: E402
+from src.feature_schema import COLUMNAS_MODELO, ETIQUETA  # noqa: E402
+from src.models import entrenar_random_forest, entrenar_xgboost  # noqa: E402
+from src.preprocess import ajustar_escalador, preprocesar  # noqa: E402
+from src.ventanas import MAC_EFIMERAS, VENTANA_CORTA_S  # noqa: E402
 
 SEGUNDOS_POR_DIA = 86_400.0
 N_REPLICAS_BOOTSTRAP = 1000
@@ -303,7 +310,7 @@ def _orden_pr(prob: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Orden descendente y último índice de cada valor distinto (umbrales de la curva PR)."""
     orden = np.argsort(prob, kind="mergesort")[::-1]
     p = prob[orden]
-    return orden, np.r_[np.flatnonzero(np.diff(p)), len(p) - 1]
+    return orden, np.concatenate([np.flatnonzero(np.diff(p)), [len(p) - 1]])
 
 
 def _pr_auc_ponderada(y: np.ndarray, peso: np.ndarray, orden: np.ndarray, cortes: np.ndarray) -> float:
@@ -317,7 +324,7 @@ def _pr_auc_ponderada(y: np.ndarray, peso: np.ndarray, orden: np.ndarray, cortes
     fp = np.cumsum(w * (1 - yo))[cortes]
     precision = np.divide(tp, tp + fp, out=np.zeros_like(tp), where=(tp + fp) > 0)
     recall = tp / tp[-1]
-    return float(np.sum(np.diff(np.r_[0.0, recall]) * precision))
+    return float(np.sum(np.diff(np.concatenate([[0.0], recall])) * precision))
 
 
 # --------------------------------------------------------------------------- resumen

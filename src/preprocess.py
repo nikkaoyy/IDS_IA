@@ -4,12 +4,21 @@ y función `Preprocesar(h)` del Algoritmo 1).
 """
 
 from __future__ import annotations
-import pandas as pd
-from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 
-from .data import RANDOM_STATE, verificar_holdout
-from .feature_schema import COLUMNAS_MODELO, ETIQUETA
+import sys
+from pathlib import Path
+
+import pandas as pd
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
+from sklearn.preprocessing import StandardScaler
+
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.data import RANDOM_STATE, verificar_holdout  # noqa: E402
+from src.feature_schema import COLUMNAS_MODELO, ETIQUETA  # noqa: E402
 
 
 def grupos_por_dispositivo(df: pd.DataFrame) -> pd.Series | None:
@@ -45,7 +54,7 @@ def dividir(df: pd.DataFrame, test_size: float = 0.25):
         HoldoutError: Si `df` contiene sesiones reservadas para el holdout de E2.
     """
     verificar_holdout(df)
-    X = df[COLUMNAS_MODELO]
+    X = df[COLUMNAS_MODELO]  # noqa: N806
     y = df[ETIQUETA]
     grupos = grupos_de_division(df)
     if grupos is None:
@@ -59,14 +68,14 @@ def dividir(df: pd.DataFrame, test_size: float = 0.25):
     return X.iloc[idx_train], X.iloc[idx_test], y.iloc[idx_train], y.iloc[idx_test]
 
 
-def ajustar_escalador(X_train: pd.DataFrame) -> StandardScaler:
+def ajustar_escalador(X_train: pd.DataFrame) -> StandardScaler:  # noqa: N803
     """Ajusta un escalador estándar sobre las características de entrenamiento."""
     scaler = StandardScaler()
     scaler.fit(X_train)
     return scaler
 
 
-def preprocesar(X: pd.DataFrame, scaler: StandardScaler):
+def preprocesar(X: pd.DataFrame, scaler: StandardScaler):  # noqa: N803
     """Aplica el escalado ya ajustado. Es la función `Preprocesar` del
 
     Algoritmo 1, usada tanto en entrenamiento como en inferencia en vivo.

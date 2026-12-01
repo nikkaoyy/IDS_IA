@@ -19,6 +19,7 @@ Uso:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -106,8 +107,11 @@ def medir(df: pd.DataFrame) -> dict:
     return salida
 
 
-def main() -> int:
-    ruta = Path(sys.argv[1]) if len(sys.argv) > 1 else RUTA_DATASET_LAB
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Mide los cuatro esquemas de agrupación para el addendum §4.3.")
+    p.add_argument("csv", nargs="?", type=Path, default=RUTA_DATASET_LAB, help="Ruta al dataset CSV.")
+    args = p.parse_args(argv)
+    ruta = args.csv
     inicio = time.time()
     resultado = medir(pd.read_csv(ruta, low_memory=False))
     try:

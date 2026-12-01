@@ -5,19 +5,31 @@ de la Fig. 1). Entrena, evalúa y persiste ambos modelos para su comparación
 """
 
 from __future__ import annotations
+
 import os
-from pathlib import Path
+import sys
 from datetime import datetime
+from pathlib import Path
+
 import joblib
-import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, roc_auc_score,
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 from xgboost import XGBClassifier
 
-from .data import RANDOM_STATE
-from .feature_schema import COLUMNAS_MODELO, VERSION_ESQUEMA
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.data import RANDOM_STATE  # noqa: E402
+from src.feature_schema import COLUMNAS_MODELO, VERSION_ESQUEMA  # noqa: E402
 
 MODELOS_DIR = Path(__file__).resolve().parent.parent / "models"
 
@@ -28,7 +40,7 @@ MODELOS_DIR = Path(__file__).resolve().parent.parent / "models"
 N_HILOS_XGB = max(1, min(8, (os.cpu_count() or 2) // 2))
 
 
-def entrenar_random_forest(X_train, y_train, semilla: int = RANDOM_STATE) -> RandomForestClassifier:
+def entrenar_random_forest(X_train, y_train, semilla: int = RANDOM_STATE) -> RandomForestClassifier:  # noqa: N803
     modelo = RandomForestClassifier(
         n_estimators=200, max_depth=None, random_state=semilla, n_jobs=-1, class_weight="balanced"
     )
@@ -36,7 +48,7 @@ def entrenar_random_forest(X_train, y_train, semilla: int = RANDOM_STATE) -> Ran
     return modelo
 
 
-def entrenar_xgboost(X_train, y_train, semilla: int = RANDOM_STATE) -> XGBClassifier:
+def entrenar_xgboost(X_train, y_train, semilla: int = RANDOM_STATE) -> XGBClassifier:  # noqa: N803
     # Estimación de desbalance para scale_pos_weight
     n_neg = (y_train == 0).sum()
     n_pos = (y_train == 1).sum()
@@ -51,7 +63,7 @@ def entrenar_xgboost(X_train, y_train, semilla: int = RANDOM_STATE) -> XGBClassi
     return modelo
 
 
-def evaluar(modelo, X_test, y_test, nombre: str) -> dict:
+def evaluar(modelo, X_test, y_test, nombre: str) -> dict:  # noqa: N803
     y_pred = modelo.predict(X_test)
     # labels=[0, 1] asegura que la matriz de confusión siempre devuelva 4 elementos (tn, fp, fn, tp)
     # incluso si y_test contiene solo una clase (e.g. en evaluación de ataque con y todo = 1).

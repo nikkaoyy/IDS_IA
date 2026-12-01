@@ -28,24 +28,32 @@ Decisiones fijadas antes de ver ninguna cifra (no se reajustan después):
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.ensemble import IsolationForest
 from sklearn.neighbors import LocalOutlierFactor
+from sklearn.preprocessing import StandardScaler
 
-from .evaluacion import (
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.evaluacion import (  # noqa: E402
     PrediccionesFueraDeFold,
     benignas_limpias,
     falsas_alarmas_por_dispositivo_dia,
     repartos_por_sesion,
     umbral_para_objetivo,
 )
-from .feature_schema import COLUMNAS_MODELO, ETIQUETA, FEATURES_CAPA2
-from .preprocess import ajustar_escalador, preprocesar
+from src.feature_schema import COLUMNAS_MODELO, ETIQUETA, FEATURES_CAPA2  # noqa: E402
+from src.preprocess import ajustar_escalador, preprocesar  # noqa: E402
 
 MAX_FILAS_LOF: int = 20_000
 N_ARBOLES_IF: int = 200
@@ -69,9 +77,9 @@ class Detector:
 
     nombre: str
     columnas: list[str]
-    _escalador: object
+    _escalador: StandardScaler
     _transformar: Callable[[np.ndarray], np.ndarray]
-    _modelo: object
+    _modelo: IsolationForest | LocalOutlierFactor
 
     def puntuar(self, X: pd.DataFrame) -> np.ndarray:  # noqa: N803
         """Puntaje de anomalía por ventana."""
@@ -79,9 +87,13 @@ class Detector:
         return -self._modelo.score_samples(Z)
 
 
-def _escalar(X: pd.DataFrame, escalador) -> np.ndarray:  # noqa: N803
+def _escalar(X: pd.DataFrame, escalador: StandardScaler) -> np.ndarray:  # noqa: N803
     Z = np.asarray(preprocesar(X, escalador), dtype=float)  # noqa: N806
     return np.where(np.isfinite(Z), Z, 0.0)
+
+
+def _sin_transformar(z: np.ndarray) -> np.ndarray:
+    return z
 
 
 def ajustar_detector(nombre: str, X_benigno: pd.DataFrame, semilla: int,  # noqa: N803
@@ -105,7 +117,8 @@ def ajustar_detector(nombre: str, X_benigno: pd.DataFrame, semilla: int,  # noqa
     X = X_benigno[columnas]  # noqa: N806
     escalador = ajustar_escalador(X)
     Z = _escalar(X, escalador)  # noqa: N806
-    transformar: Callable[[np.ndarray], np.ndarray] = lambda z: z  # noqa: E731
+    transformar: Callable[[np.ndarray], np.ndarray] = _sin_transformar
+    modelo: IsolationForest | LocalOutlierFactor
     if nombre == "isolation_forest":
         modelo = IsolationForest(n_estimators=N_ARBOLES_IF, random_state=semilla, n_jobs=-1).fit(Z)
     elif nombre == "isolation_forest_pca":

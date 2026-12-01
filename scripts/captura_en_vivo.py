@@ -86,7 +86,10 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("Offline hecho en %.1f s · %s", time.perf_counter() - t0, motor.resumen_metricas())
         return 0
 
-    from scapy.all import AsyncSniffer  # solo en vivo (requiere root)
+    import scapy.layers.dns  # noqa: F401
+    import scapy.layers.inet  # noqa: F401
+    import scapy.layers.l2  # noqa: F401
+    from scapy.sendrecv import AsyncSniffer  # solo en vivo (requiere root)
     sniffer = AsyncSniffer(iface=args.iface, filter=args.bpf, store=False,
                            prn=lambda pkt: _imprimir(motor.procesar_paquete(pkt)))
     parar = {"v": False}

@@ -11,11 +11,20 @@ Solo se alteran características que el atacante controla sin dejar de atacar.
 """
 
 from __future__ import annotations
+
+import sys
 from collections.abc import Callable
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from .data import RANDOM_STATE
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.data import RANDOM_STATE  # noqa: E402
 
 # Adaptación mínima al esquema 2.0; se reemplaza por evasión a nivel de pcap en E4.
 # Clonar una MAC ya vista evita aparecer como nueva o de una sola trama.
@@ -33,21 +42,21 @@ CANDIDATOS_WHITE_BOX = 25
 
 
 def _imitar_donantes(
-    X_malicioso: pd.DataFrame,
-    X_legitimo: pd.DataFrame,
+    X_malicioso: pd.DataFrame,  # noqa: N803
+    X_legitimo: pd.DataFrame,  # noqa: N803
     columnas: list[str],
     rng: np.random.Generator,
 ) -> pd.DataFrame:
     """Copia `columnas` de una huella legítima elegida al azar para cada muestra."""
-    X_falso = X_malicioso.copy()
+    X_falso = X_malicioso.copy()  # noqa: N806
     donantes = rng.integers(0, len(X_legitimo), len(X_falso))
     X_falso[columnas] = X_legitimo[columnas].to_numpy()[donantes]
     return X_falso
 
 
 def simular_evasion(
-    X_malicioso: pd.DataFrame,
-    X_legitimo: pd.DataFrame,
+    X_malicioso: pd.DataFrame,  # noqa: N803
+    X_legitimo: pd.DataFrame,  # noqa: N803
     nivel: str = "black_box",
     puntuar: Callable[[pd.DataFrame], np.ndarray] | None = None,
     seed: int = RANDOM_STATE + 1,
@@ -91,8 +100,8 @@ def simular_evasion(
 
 def evaluar_bajo_ataque(
     predecir: Callable[[pd.DataFrame], np.ndarray],
-    X_malicioso: pd.DataFrame,
-    X_perturbado: pd.DataFrame,
+    X_malicioso: pd.DataFrame,  # noqa: N803
+    X_perturbado: pd.DataFrame,  # noqa: N803
 ) -> dict[str, float]:
     """Compara el recall limpio contra el recall bajo evasión (OE3).
 

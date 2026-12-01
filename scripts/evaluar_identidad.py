@@ -73,7 +73,7 @@ def seguir_sesion(tramas, ventana_s: float = idn.VENTANA_S, **seguidor) -> dict[
             filas.append({"idx": k, "estado_previo": estado_previo, "estado": r["estado"],
                           "puntaje": r["puntaje"], "alarma": bool(r["alarma"]),
                           "reperfilado": bool(r.get("reperfilado", False)),
-                          "senal": max(r["por_senal"], key=r["por_senal"].get) if r["alarma"] else None})
+                          "senal": max(r["por_senal"], key=lambda s: r["por_senal"][s]) if r["alarma"] else None})
         salida[mac] = filas
     return salida
 
@@ -637,7 +637,7 @@ def _seguir_con_instantaneas(tramas, momentos: dict[str, list[int]], ventana_s: 
             r = seg.observar(ventanas[k], ts_us=int(k * ventana_s * US))
             filas.append({"idx": k, "estado_previo": estado_previo, "estado": r["estado"], "puntaje": r["puntaje"],
                           "alarma": bool(r["alarma"]), "reperfilado": bool(r.get("reperfilado", False)),
-                          "senal": max(r["por_senal"], key=r["por_senal"].get) if r["alarma"] else None})
+                          "senal": max(r["por_senal"], key=lambda s: r["por_senal"][s]) if r["alarma"] else None})
         salida[mac] = filas
     return salida, fotos
 

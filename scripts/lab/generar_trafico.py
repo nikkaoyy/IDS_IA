@@ -89,24 +89,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from scapy.all import (
-    ARP,
-    BOOTP,
-    DHCP,
-    DNS,
-    DNSQR,
-    DNSRR,
-    ICMP,
-    IP,
-    LLC,
-    STP,
-    TCP,
-    UDP,
-    Dot1Q,
-    Dot3,
-    Ether,
-    Raw,
-)
+from scapy.layers.dhcp import BOOTP, DHCP
+from scapy.layers.dns import DNS, DNSQR, DNSRR
+from scapy.layers.inet import ICMP, IP, TCP, UDP
+from scapy.layers.l2 import ARP, LLC, STP, Dot1Q, Dot3, Ether
+from scapy.packet import Raw
 
 T0_US = 1_000_000_000_000
 DURACION_S = 900.0

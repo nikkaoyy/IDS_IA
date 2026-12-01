@@ -101,7 +101,9 @@ def _equipo(rng: np.random.Generator, n: int, pila: str | None = None) -> Equipo
 def _conexion(paquetes: list, rng, t: float, e: Equipo, ip_src: str, mac_src: str, longitud_media: float,
               pila: dict | None = None) -> None:
     """SYN con la pila del emisor (o `pila`, si se da) y unos segmentos; el gateway responde SYN-ACK."""
-    from scapy.all import IP, TCP, Ether, Raw
+    from scapy.layers.inet import IP, TCP
+    from scapy.layers.l2 import Ether
+    from scapy.packet import Raw
 
     pila = pila or PILAS[e.pila]
     sport, dport = int(rng.integers(32768, 61000)), int(rng.choice([443, 80, 8443, 22]))
@@ -130,7 +132,9 @@ def _conexion(paquetes: list, rng, t: float, e: Equipo, ip_src: str, mac_src: st
 
 
 def _dns(paquetes: list, rng, t: float, e: Equipo, ip_src: str, mac_src: str, pila: dict | None = None) -> None:
-    from scapy.all import DNS, DNSQR, IP, UDP, Ether
+    from scapy.layers.dns import DNS, DNSQR
+    from scapy.layers.inet import IP, UDP
+    from scapy.layers.l2 import Ether
 
     q = Ether(src=mac_src, dst=MAC_GATEWAY) / IP(src=ip_src, dst=IP_RESOLVER, ttl=(pila or PILAS[e.pila])["ttl"],
                                                  id=e.siguiente_ipid(rng, ("dns",))) / UDP(
@@ -140,7 +144,9 @@ def _dns(paquetes: list, rng, t: float, e: Equipo, ip_src: str, mac_src: str, pi
 
 
 def _mdns(paquetes: list, rng, t: float, e: Equipo, ip_src: str, mac_src: str) -> None:
-    from scapy.all import IP, UDP, Ether, Raw
+    from scapy.layers.inet import IP, UDP
+    from scapy.layers.l2 import Ether
+    from scapy.packet import Raw
 
     m = Ether(src=mac_src, dst="01:00:5e:00:00:fb") / IP(src=ip_src, dst="224.0.0.251", ttl=255, id=0) / UDP(
         sport=5353, dport=5353) / Raw(b"m" * 40)
@@ -208,7 +214,7 @@ def generar_sesion(semilla: int) -> tuple[list, dict]:
 
 def escribir_sesion(paquetes: list, manifiesto: dict, ruta_pcap: Path) -> None:
     """pcap + `<nombre>.clones.json` con equipos y episodios."""
-    from scapy.all import wrpcap
+    from scapy.utils import wrpcap
 
     ruta_pcap.parent.mkdir(parents=True, exist_ok=True)
     wrpcap(str(ruta_pcap), paquetes)

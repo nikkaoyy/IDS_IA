@@ -16,13 +16,22 @@ todavía la captura en vivo.
 """
 
 from __future__ import annotations
+
 import logging
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from .data import cargar_dataset, ruta_dataset_disponible
-from .preprocess import dividir, ajustar_escalador, preprocesar
-from .models import (
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.attack_simulator import NIVELES_EVASION, evaluar_bajo_ataque, simular_evasion  # noqa: E402
+from src.data import cargar_dataset, ruta_dataset_disponible  # noqa: E402
+from src.models import (  # noqa: E402
     entrenar_random_forest,
     entrenar_xgboost,
     evaluar,
@@ -30,8 +39,7 @@ from .models import (
     guardar_modelo,
     validar_artefacto,
 )
-from .attack_simulator import NIVELES_EVASION, evaluar_bajo_ataque, simular_evasion
-from .feature_schema import COLUMNAS_MODELO
+from src.preprocess import ajustar_escalador, dividir, preprocesar  # noqa: E402
 
 logger = logging.getLogger("ids_pipeline")
 
@@ -98,10 +106,10 @@ def ejecutar_experimento_completo() -> dict:
     origen = ruta_dataset_disponible()
     logger.info("Dataset: %s filas, %s columnas", *df.shape)
 
-    X_train, X_test, y_train, y_test = dividir(df)
+    X_train, X_test, y_train, y_test = dividir(df)  # noqa: N806
     scaler = ajustar_escalador(X_train)
-    X_train_esc = preprocesar(X_train, scaler)
-    X_test_esc = preprocesar(X_test, scaler)
+    X_train_esc = preprocesar(X_train, scaler)  # noqa: N806
+    X_test_esc = preprocesar(X_test, scaler)  # noqa: N806
 
     logger.info("Fase 3 — Entrenando Random Forest y XGBoost...")
     modelo_rf = entrenar_random_forest(X_train_esc, y_train)
@@ -114,18 +122,18 @@ def ejecutar_experimento_completo() -> dict:
     ])
 
     logger.info("Fase 4 — Simulando evasión de la huella digital...")
-    X_malicioso = X_test[y_test == 1]
-    X_legitimo = X_test[y_test == 0]
+    X_malicioso = X_test[y_test == 1]  # noqa: N806
+    X_legitimo = X_test[y_test == 0]  # noqa: N806
     filas_evasion = []
     for nombre, modelo in (("Random Forest", modelo_rf), ("XGBoost", modelo_xgb)):
-        def predecir(X: pd.DataFrame, m=modelo) -> np.ndarray:
+        def predecir(X: pd.DataFrame, m=modelo) -> np.ndarray:  # noqa: N803
             return m.predict(preprocesar(X, scaler))
 
-        def puntuar(X: pd.DataFrame, m=modelo) -> np.ndarray:
+        def puntuar(X: pd.DataFrame, m=modelo) -> np.ndarray:  # noqa: N803
             return m.predict_proba(preprocesar(X, scaler))[:, 1]
 
         for nivel in NIVELES_EVASION:
-            X_falso = simular_evasion(X_malicioso, X_legitimo, nivel=nivel, puntuar=puntuar)
+            X_falso = simular_evasion(X_malicioso, X_legitimo, nivel=nivel, puntuar=puntuar)  # noqa: N806
             filas_evasion.append({
                 "modelo": nombre,
                 "nivel": nivel,

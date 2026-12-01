@@ -8,8 +8,9 @@ el modelo son las ventanas de `src/ventanas.py`.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, asdict
+
 import time
+from dataclasses import asdict, dataclass
 
 
 @dataclass

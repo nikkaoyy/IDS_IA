@@ -16,16 +16,24 @@ No requiere root para la parte offline (reproducir un pcap); la captura en vivo 
 from __future__ import annotations
 
 import logging
+import sys
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
-from .feature_schema import COLUMNAS_MODELO
-from .identidad import SeguidorIdentidad, VigilanteIP
-from .ventanas import (
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.feature_schema import COLUMNAS_MODELO  # noqa: E402
+from src.identidad import SeguidorIdentidad, VigilanteIP  # noqa: E402
+from src.ventanas import (  # noqa: E402
     VENTANA_CORTA_S,
     AgregadorVentanas,
     ConfigSegmento,
@@ -61,7 +69,7 @@ class MotorStreaming:
     """
 
     config: ConfigSegmento = field(default_factory=ConfigSegmento)
-    modelo: Callable[[pd.DataFrame], pd.Series] | None = None
+    modelo: Callable[[pd.DataFrame], Any] | None = None
     umbral: float = 0.5
     ventana_s: float = VENTANA_CORTA_S
     con_identidad: bool = True
@@ -75,8 +83,10 @@ class MotorStreaming:
         self._seguidores: dict[str, SeguidorIdentidad] = {}
         self._vigilante = VigilanteIP(red=self.red_local) if (self.con_identidad and self.red_local) else None
         self._alertas_vigilante: list[dict] = []
-        self.metricas = {"tramas": 0, "ventanas": 0, "alarmas_supervisado": 0,
-                         "alarmas_identidad": 0, "alertas_vigilante": 0, "latencia_ms": deque(maxlen=1000)}
+        self.metricas: dict[str, Any] = {
+            "tramas": 0, "ventanas": 0, "alarmas_supervisado": 0,
+            "alarmas_identidad": 0, "alertas_vigilante": 0, "latencia_ms": deque(maxlen=1000),
+        }
 
     # ---- entrada -------------------------------------------------------------------------
     def procesar_paquete(self, pkt) -> list[Resultado]:

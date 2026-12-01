@@ -58,7 +58,9 @@ def _con(pila: dict, **cambios) -> dict:
 
 def _descubrimiento(paquetes: list, rng, e: gc.Equipo, hasta: float) -> None:
     """mDNS (TTL 255) cada 5–15 s y SSDP (TTL 4) cada 30–60 s, ambos con IP-ID 0."""
-    from scapy.all import IP, UDP, Ether, Raw
+    from scapy.layers.inet import IP, UDP
+    from scapy.layers.l2 import Ether
+    from scapy.packet import Raw
 
     t = float(rng.uniform(0, 10))
     while t < hasta:

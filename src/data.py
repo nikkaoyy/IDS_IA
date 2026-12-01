@@ -7,12 +7,20 @@ Si no está disponible, genera un conjunto sintético con la estructura definida
 """
 
 from __future__ import annotations
+
 import logging
+import sys
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from .feature_schema import COLUMNAS_MODELO, ETIQUETA, validar_esquema
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.feature_schema import COLUMNAS_MODELO, ETIQUETA, validar_esquema  # noqa: E402
 
 logger = logging.getLogger("ids_pipeline.data")
 

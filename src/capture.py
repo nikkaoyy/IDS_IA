@@ -5,10 +5,19 @@ Requiere permisos de captura de red (root/administrador) y la librería Scapy.
 """
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
 import pandas as pd
 
-from .fingerprint import ExtractorHuellaDigital
-from .ventanas import AgregadorVentanas, ConfigSegmento, trama_desde_paquete
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.fingerprint import ExtractorHuellaDigital  # noqa: E402
+from src.ventanas import AgregadorVentanas, ConfigSegmento, trama_desde_paquete  # noqa: E402
 
 
 def capturar_huellas(iface: str, cantidad: int = 500, timeout: int = 60) -> pd.DataFrame:
@@ -65,7 +74,10 @@ def capturar_ventanas(
 def _obtener_sniff():
     """Importa `sniff` de Scapy con un error claro si no está instalado."""
     try:
-        from scapy.all import sniff
+        import scapy.layers.dns  # noqa: F401
+        import scapy.layers.inet  # noqa: F401
+        import scapy.layers.l2  # noqa: F401
+        from scapy.sendrecv import sniff
     except ImportError as exc:
         raise RuntimeError(
             "Scapy no está instalado en este entorno de Python. Ejecutar: pip install scapy"

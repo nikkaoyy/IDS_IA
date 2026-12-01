@@ -66,13 +66,20 @@ from __future__ import annotations
 
 import ipaddress
 import math
+import sys
 from collections import deque
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
-from .ventanas import Trama
+if __package__ in (None, ""):
+    _RAIZ = str(Path(__file__).resolve().parent.parent)
+    if _RAIZ not in sys.path:
+        sys.path.insert(0, _RAIZ)
+
+from src.ventanas import Trama  # noqa: E402
 
 VENTANA_S: float = 5.0
 MIN_VENTANAS_PERFIL: int = 12
@@ -139,8 +146,9 @@ def senales_ventana(tramas: Sequence[Trama]) -> dict:
     _senales_ipid(ip, s)
     _cadenas_ipid(ip, s)
     flujos: dict[tuple, list[int]] = {}
-    for t in sorted((t for t in ip if t.tcp_seq is not None), key=lambda t: t.ts_us):
-        flujos.setdefault((t.ip_dst, t.sport, t.dport), []).append(t.tcp_seq)
+    for t in sorted(ip, key=lambda t: t.ts_us):
+        if t.tcp_seq is not None:
+            flujos.setdefault((t.ip_dst, t.sport, t.dport), []).append(t.tcp_seq)
     pares = [(b - a) % (1 << 32) for seqs in flujos.values() for a, b in zip(seqs, seqs[1:])]
     if pares:
         s["seq_continuidad"] = float(np.mean(np.array(pares) < SALTO_SEQ_CONTINUO))
@@ -155,16 +163,16 @@ def _continuidad_y_salto(ids: list[int]) -> tuple[float, float]:
 
 def _senales_ipid(ip: Sequence[Trama], s: dict) -> None:
     """Continuidad y salto de IP-ID: por flujo (vigente) o por equipo (descartada en E3B)."""
-    ordenadas = [t for t in sorted(ip, key=lambda t: t.ts_us) if t.ip_id is not None]
+    ordenadas = [(t, t.ip_id) for t in sorted(ip, key=lambda t: t.ts_us) if t.ip_id is not None]
     if IPID_MODO == "equipo":
         if len(ordenadas) >= 2:
-            c, salto = _continuidad_y_salto([t.ip_id for t in ordenadas])
+            c, salto = _continuidad_y_salto([ip_id for _, ip_id in ordenadas])
             s["ipid_continuidad"], s["ipid_salto_log2"] = c, salto
             s["ipid_continuidad_valores"], s["ipid_salto_log2_valores"] = (c,), (salto,)
         return
     flujos: dict[tuple, list[int]] = {}
-    for t in ordenadas:
-        flujos.setdefault((t.ip_dst, t.proto, t.sport, t.dport), []).append(t.ip_id)
+    for t, ip_id in ordenadas:
+        flujos.setdefault((t.ip_dst, t.proto, t.sport, t.dport), []).append(ip_id)
     pares = [_continuidad_y_salto(ids) for ids in flujos.values() if len(ids) >= MIN_TRAMAS_FLUJO_IPID]
     if pares:
         s["ipid_continuidad_valores"] = tuple(c for c, _ in pares)
@@ -190,6 +198,8 @@ def _cadenas_ipid(ip: Sequence[Trama], s: dict) -> None:
         return
     cadenas: list[list] = []  # [último ID, tramas, flujos]
     for t in ordenadas:
+        if t.ip_id is None:
+            continue
         flujo = (t.ip_dst, t.proto, t.sport, t.dport)
         candidatas = [(g, c) for c in cadenas if 1 <= (g := (t.ip_id - c[0]) % 65536) <= SALTO_IPID_CONTINUO]
         if candidatas:
@@ -210,8 +220,11 @@ def _grupos_ipid(ordenadas: Sequence[Trama], s: dict) -> None:
     dos grupos. No depende del orden de llegada: dos conexiones solapadas de un mismo contador
     global forman un único bloque contiguo aunque sus IDs lleguen intercalados.
     """
-    por_valor = sorted(ordenadas, key=lambda t: t.ip_id)
-    ids = [t.ip_id for t in por_valor]
+    pares = sorted(((t, t.ip_id) for t in ordenadas if t.ip_id is not None), key=lambda x: x[1])
+    if not pares:
+        return
+    por_valor = [t for t, _ in pares]
+    ids = [ip_id for _, ip_id in pares]
     huecos = [(b - a) for a, b in zip(ids, ids[1:])] + [ids[0] + 65536 - ids[-1]]
     cortes = [i for i, h in enumerate(huecos) if h > SALTO_IPID_CONTINUO]
     if not cortes:
@@ -389,6 +402,8 @@ class SeguidorIdentidad:
                     del self.candidatos[clave]
 
     def _aprender(self, s: dict, dia: int) -> bool:
+        assert self.min_ventanas is not None
+        assert self.tope_diario is not None
         confiable = len(self.historia) >= self.min_ventanas
         if confiable and self.actualizaciones_dia.get(dia, 0) >= self.tope_diario:
             return False
@@ -406,6 +421,8 @@ class SeguidorIdentidad:
 
     def observar(self, tramas: Sequence[Trama], ts_us: int | None = None) -> dict:
         """Procesa una ventana del equipo; aprende solo si no hay alerta (salvo ablación)."""
+        assert self.min_ventanas is not None
+        assert self.reperfilar_tras is not None
         s = senales_ventana(tramas)
         ts = ts_us if ts_us is not None else (min(t.ts_us for t in tramas) if tramas else 0)
         dia = int(ts // 86_400_000_000)
@@ -492,7 +509,7 @@ class VigilanteIP:
         por_ip: dict[str, set[str]] = {}
         contradicciones: dict[str, dict] = {}
         for t in tramas:
-            if self._local(t.ip_src):
+            if t.ip_src is not None and self._local(t.ip_src):
                 por_ip.setdefault(t.ip_src, set()).add(t.mac_src)
             if t.arp_op in (1, 2) and t.arp_hwsrc and self._local(t.arp_psrc):
                 por_ip.setdefault(t.arp_psrc, set()).add(t.arp_hwsrc)

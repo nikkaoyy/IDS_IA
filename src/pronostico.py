@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from collections import deque
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -61,7 +62,7 @@ class PronosticadorAnomalias:
     beta: float = 0.3
     _nivel: float = 0.0
     _tendencia: float = 0.0
-    _modelo: object = None
+    _modelo: Any = None
 
     def entrenar(self, serie: np.ndarray) -> PronosticadorAnomalias:
         serie = np.asarray(serie, dtype=float)

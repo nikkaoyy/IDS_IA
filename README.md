@@ -96,7 +96,7 @@ El proyecto avanzó por etapas, cada una con su informe en `docs/` y sus cifras 
 
 ```bash
 # Cuaderno de cierre (CRISP-DM, OE1–OE3): abrir en Jupyter y ejecutar en orden
-jupyter notebook notebooks/cierre_e7.ipynb
+jupyter notebook notebooks/final_report.ipynb
 
 # Evaluación supervisada (E2) y de identidad (E3)
 .venv/bin/python scripts/evaluar.py --config configs/e2.json
@@ -125,7 +125,7 @@ sudo .venv/bin/python scripts/captura_en_vivo.py --iface eth0 --red-local 10.0.0
 | E5 | Captura en streaming en vivo (`src/streaming.py`) | `docs/INFORME_E5.md` |
 | E5C | Tercera vía: menos FA con variación benigna sin absorber clones | `docs/INFORME_E5C.md` |
 | E6 | Mitigación (dry-run) y pronóstico de alertas (OE3) | `docs/INFORME_E6.md` |
-| E7 | Cierre: cuaderno CRISP-DM de punta a punta | `notebooks/cierre_e7.ipynb` |
+| E7 | Cierre: cuaderno CRISP-DM de punta a punta | `notebooks/final_report.ipynb` |
 
 Estado y conclusiones vigentes: `docs/ESTADO.md`.
 
