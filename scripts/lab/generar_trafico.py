@@ -727,7 +727,8 @@ def _rango(s: Sesion, tipo: str, intensidad: str) -> tuple[float, float]:
 
 def _variante(s: Sesion, tipo: str, intensidad: str) -> str:
     tabla = VARIANTES[tipo]
-    return s.sortear(*tabla.get(intensidad, tabla.get("*")))
+    par = tabla[intensidad] if intensidad in tabla else tabla["*"]
+    return s.sortear(*par)
 
 
 def _trama_falsa(s: Sesion, mac: str, atacante: Dispositivo):
