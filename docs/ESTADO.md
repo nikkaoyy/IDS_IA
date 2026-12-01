@@ -1,6 +1,7 @@
 # Estado del proyecto IDS (IEEE 802.3)
 
 > E1–E7 cerradas (2026-11-15). Cierre de entrega: 2026-11-25 (`INFORME-ENTREGA.md`).
+> Pendientes de entrega (2) cerrados el 2026-11-30: cifra de E5 persistida y línea base al día (`INFORME-CIERRE-2.md`).
 > Cifras con IC al 95 %; el detalle de cada una está en su informe.
 
 ## Etapas
